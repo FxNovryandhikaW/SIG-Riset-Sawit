@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebGIS Prioritas Pembangunan Embung — Provinsi Lampung (IK-05)</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- TOPBAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>WebGIS Prioritas Pembangunan Embung — Provinsi Lampung</h1>
+        <p>Kelompok IK-05 (S1 Ilmu Komputer) • DSS Pemprov Lampung &amp; BPBD • 5 Peta Wajib (P1–P5), PostGIS/SQLite &amp; Kueri Spasial</p>
+      </div>
+    </div>
+
+    <div class="topbar-actions">
+      <div class="db-pill" id="dbStatusPill" title="Status Koneksi Database (Supabase PostGIS / SQLite)">
+        <span class="db-dot" id="dbDot"></span>
+        <span id="dbStatusText">Menghubungkan DB...</span>
+      </div>
+      <button class="btn btn-emerald" id="btnAddEmbungMode" title="Tambah Titik Potensial Embung Baru via Klik Peta (CRUD Database)">
+        + Titik Embung
+      </button>
+      <button class="btn btn-accent" id="btnOpenDemo" title="Unggah/Simpan CSV Curah Hujan Terbaru ke Database">
+        + Simulasi CSV
+      </button>
+      <button class="btn btn-ghost" id="btnOpenMethods" title="Catatan Metode, Bobot & Keterbatasan">
+        Metode
+      </button>
+      <button class="btn btn-ghost" id="btnToggleLeft" title="Sembunyikan/Tampilkan Panel Kiri">☰</button>
+      <button class="btn btn-ghost" id="btnToggleRight" title="Sembunyikan/Tampilkan Panel Kanan">▤</button>
+    </div>
+  </header>
+
+  <!-- WORKSPACE UTAMA -->
+  <main class="stage">
+    <div id="map" role="application" aria-label="Peta Interaktif Prioritas Pembangunan Embung Provinsi Lampung"></div>
+
+    <!-- Banner Mode Interaktif -->
+    <div class="mode-banner" id="modeBanner" hidden>
+      <span id="modeBannerText">Mode interaktif aktif</span>
+      <button class="btn btn-xs btn-danger" id="btnCancelMode">Batal</button>
+    </div>
+
+    <!-- ARAH UTARA KARTOGRAFIS (NORTH ARROW) -->
+    <div class="north-arrow" title="Arah Utara (North)">
+      <svg viewBox="0 0 44 54" width="32" height="40" aria-label="Arah Utara">
+        <text x="22" y="12" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a">U</text>
+        <polygon points="22,16 32,48 22,40" fill="#0f172a" />
+        <polygon points="22,16 12,48 22,40" fill="#ffffff" stroke="#0f172a" stroke-width="1.6" />
+      </svg>
+    </div>
+
+    <!-- PANEL KIRI: 5 Peta Wajib (P1–P5), Layer Overlay & KPI -->
+    <aside class="panel panel-left" id="panelLeft">
+      <div class="panel-head">
+        <h2>5 Peta Wajib (P1–P5) &amp; Layer</h2>
+        <button class="icon-close" id="btnCloseLeft" aria-label="Tutup panel kiri">✕</button>
+      </div>
+
+      <div class="panel-body">
+        <!-- Switcher 5 Peta Wajib (Sesuai Tab 'Rencana Peta' Spreadsheet IK-05) -->
+        <section class="card">
+          <div class="card-label">5 Peta Wajib — Rencana Peta IK-05</div>
+          <div class="p-cards" role="radiogroup" aria-label="Pilih Peta P1 sampai P5">
+            <button class="p-card" data-pmap="P1">
+              <div class="p-head"><span class="p-code">P1</span><span class="p-title">Administrasi Lampung</span></div>
+              <div class="p-desc">Simbol tunggal + label 15 Kab/Kota</div>
+            </button>
+
+            <button class="p-card" data-pmap="P2">
+              <div class="p-head"><span class="p-code">P2</span><span class="p-title">Sungai &amp; Bendung Eksisting</span></div>
+              <div class="p-desc">Kualitatif Unique Values sungai + 6 Bendung</div>
+            </button>
+
+            <button class="p-card" data-pmap="P3">
+              <div class="p-head"><span class="p-code">P3</span><span class="p-title">Distribusi Curah Hujan CHIRPS</span></div>
+              <div class="p-desc">Kuantitatif Sequential 5 kelas (mm/bulan)</div>
+            </button>
+
+            <div class="p-card active" data-pmap="P4" tabindex="0">
+              <div class="p-head"><span class="p-code">P4</span><span class="p-title">Prioritas Embung (Weighted Overlay)</span></div>
+              <div class="p-desc">Hasil analisis 40/30/20/10 + 21 titik embung</div>
+              <div class="sub-pills" id="p4SubPills">
+                <button type="button" class="sub-pill active" data-p4sub="raster4">4 Kelas Raster 500m</button>
+                <button type="button" class="sub-pill" data-p4sub="jenks3">3 Kelas Jenks Kab</button>
+              </div>
+            </div>
+
+            <div class="p-card" data-pmap="P5" tabindex="0">
+              <div class="p-head"><span class="p-code">P5</span><span class="p-title">Dinamika CH &amp; SPI (Runtun Waktu)</span></div>
+              <div class="p-desc">Slider Jan–Nov 2026 + Simulasi CSV DB</div>
+              <div class="sub-pills" id="p5SubPills">
+                <button type="button" class="sub-pill active" data-p5sub="rain">Curah Hujan (5 Kelas)</button>
+                <button type="button" class="sub-pill" data-p5sub="spi">SPI (Diverging)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="scale-row">
+            <label for="spiScaleSelect">Skala SPI (Grafik, P5 &amp; Simulasi):</label>
+            <select id="spiScaleSelect">
+              <option value="spi_3" selected>SPI-3 (Default — 3 Bulan)</option>
+              <option value="spi_1">SPI-1 (1 Bulan)</option>
+              <option value="spi_6">SPI-6 (6 Bulan)</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Layer Overlay (Live DB) -->
+        <section class="card">
+          <div class="card-label">Layer Overlay (Dari SQLite DB)</div>
+          <div class="layer-list">
+            <label class="toggle-item"><input type="checkbox" id="chkPoints" checked /> <span id="lblPointsLayer">Titik Embung (21)</span></label>
+            <label class="toggle-item"><input type="checkbox" id="chkBendung" checked /> <span id="lblBendungLayer">6 Bendung Eksisting</span></label>
+            <label class="toggle-item"><input type="checkbox" id="chkRivers" checked /> <span>Jaringan Sungai OSM</span></label>
+            <label class="toggle-item"><input type="checkbox" id="chkLabels" /> <span>Label 15 Kab/Kota</span></label>
+          </div>
+        </section>
+
+        <!-- Ringkasan KPI -->
+        <section class="card">
+          <div class="card-label">Ringkasan DSS Provinsi</div>
+          <div class="kpi-grid">
+            <div class="kpi">
+              <span>Sangat Tinggi</span>
+              <strong id="kpiStArea">16.970,5 km²</strong>
+              <small id="kpiStPct">50,58% wilayah</small>
+            </div>
+            <div class="kpi">
+              <span>Titik Embung (DB)</span>
+              <strong class="text-navy" id="kpiEmbungCount">21 Titik</strong>
+              <small>CRUD &amp; PIP live</small>
+            </div>
+            <div class="kpi">
+              <span>Rerata CH Aktif</span>
+              <strong id="kpiAvgRain">-</strong>
+              <small id="kpiPeriodShort">2026-09</small>
+            </div>
+            <div class="kpi">
+              <span>Rerata SPI Aktif</span>
+              <strong id="kpiAvgSpi">-1,49</strong>
+              <small id="kpiAvgWoSmall">WO 3,96</small>
+            </div>
+          </div>
+        </section>
+
+        <!-- Basemap Switcher -->
+        <section class="card">
+          <div class="card-label">Peta Dasar (Basemap)</div>
+          <div class="basemap-grid">
+            <button class="bm-btn active" data-bm="osm">OpenStreetMap</button>
+            <button class="bm-btn" data-bm="sat">Satelit Esri</button>
+            <button class="bm-btn" data-bm="light">Light Minimal</button>
+          </div>
+        </section>
+
+        <div class="disclaimer-box">
+          <strong>Catatan Kelayakan:</strong> Hasil GIS ini merupakan penapisan awal (500 m, bobot 40/30/20/10) dan <strong>bukan bukti kelayakan pembangunan</strong>. Wajib <strong>survei teknis lapangan</strong>.
+        </div>
+      </div>
+    </aside>
+
+    <!-- PANEL KANAN: 2 Tab (Tren & Peringkat + Kueri Spasial) -->
+    <aside class="panel panel-right" id="panelRight">
+      <div class="panel-head">
+        <div class="right-tabs">
+          <button class="rtab-btn active" data-rtab="ranking">Tren &amp; Peringkat</button>
+          <button class="rtab-btn" data-rtab="spatial">Kueri Spasial</button>
+        </div>
+        <button class="icon-close" id="btnCloseRight" aria-label="Tutup panel kanan">✕</button>
+      </div>
+
+      <!-- TAB 1: GRAFIK TREN (CHART.JS) + TABEL PERINGKAT SORTABLE -->
+      <div class="panel-body" id="rtabRanking">
+        <!-- Grafik Tren Bulanan Dual-Axis (Syarat Tab Petunjuk Spreadsheet) -->
+        <section class="card">
+          <div class="chart-head-row">
+            <div>
+              <div class="card-label" style="margin-bottom:2px">Grafik Tren Bulanan (CH &amp; SPI)</div>
+              <div class="chart-region-title" id="chartRegionTitle">Rata-rata Provinsi Lampung (15 Kab/Kota)</div>
+            </div>
+            <button class="btn btn-xs btn-outline" id="btnResetChartRegion" hidden>Reset Provinsi</button>
+          </div>
+          <div class="chart-box">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </section>
+
+        <div class="table-toolbar">
+          <input type="search" id="searchKab" placeholder="Cari kabupaten/kota..." aria-label="Cari kabupaten" />
+          <div class="export-btns">
+            <button class="btn btn-xs btn-outline" id="btnDownloadCsv" title="Unduh tabel peringkat CSV">↓ CSV</button>
+            <button class="btn btn-xs btn-outline" id="btnDownloadGeojson" title="Unduh hasil GeoJSON">↓ GeoJSON</button>
+          </div>
+        </div>
+
+        <p class="table-hint">Klik header untuk urutkan • Klik baris untuk lihat grafik tren &amp; zoom • <strong>Titik</strong> = hitungan PIP.</p>
+
+        <div class="table-wrap">
+          <table class="rank-table" id="rankTable">
+            <thead>
+              <tr>
+                <th data-sort="rank" class="sortable">#</th>
+                <th data-sort="kabupaten" class="sortable">Kab/Kota</th>
+                <th data-sort="chMm" class="sortable num">CH</th>
+                <th data-sort="spiVal" class="sortable num">SPI</th>
+                <th data-sort="woScore" class="sortable num">WO</th>
+                <th data-sort="pipCount" class="sortable num" title="Hitungan Titik Embung dalam Wilayah (Point-in-Polygon)">Titik</th>
+              </tr>
+            </thead>
+            <tbody id="rankTableBody"></tbody>
+          </table>
+        </div>
+
+        <section class="card detail-card" id="detailCard" hidden>
+          <div class="card-label" id="detailTitle">Detail Wilayah</div>
+          <div class="detail-grid" id="detailGrid"></div>
+        </section>
+      </div>
+
+      <!-- TAB 2: KUERI SPASIAL (BUFFER / RADIUS + POINT-IN-POLYGON) -->
+      <div class="panel-body" id="rtabSpatial" hidden>
+        <section class="card">
+          <div class="card-label">1. Analisis Radius / Buffer Spasial (Haversine)</div>
+          <p class="spatial-desc">
+            Klik lokasi mana saja di peta (atau tombol <strong>Buffer</strong> pada popup embung/bendung) untuk mencari titik embung, bendung eksisting, dan sungai terdekat dari database SQLite.
+          </p>
+          <div class="slider-label-row">
+            <span>Radius Pencarian Buffer</span>
+            <strong id="bufferRadiusVal">15 km</strong>
+          </div>
+          <input type="range" id="bufferRadiusSlider" min="5" max="50" step="1" value="15" />
+          <div class="spatial-btn-row">
+            <button class="btn btn-primary btn-sm" id="btnStartBufferMode" style="flex:1">Pilih Titik Buffer di Peta</button>
+            <button class="btn btn-outline btn-sm" id="btnClearBuffer">Bersihkan</button>
+          </div>
+          <div id="bufferResultBox" class="spatial-result-box"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-label">2. Kueri Titik dalam Wilayah (Point-in-Polygon)</div>
+          <p class="spatial-desc">
+            Menghitung jumlah titik embung secara geometris (<em>ray-casting</em>) di dalam setiap poligon kabupaten dari SQLite serta memfilter wilayah kritis.
+          </p>
+          <select id="spatialFilterSelect" class="spatial-select">
+            <option value="all">Semua Kabupaten/Kota (15 Wilayah)</option>
+            <option value="wo_st">Prioritas Sangat Tinggi (Rerata WO ≥ 4,00)</option>
+            <option value="spi_st">Sangat Kering (SPI Aktif ≤ -1,50)</option>
+            <option value="pip_ge2">Wilayah dengan ≥ 2 Titik Embung (PIP)</option>
+          </select>
+          <div id="spatialFilterSummary" class="spatial-summary"></div>
+          <div id="spatialFilterList" class="spatial-list"></div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- LEGENDA MENGAMBANG -->
+    <div class="floating-legend" id="legendBox"></div>
+
+    <!-- KOORDINAT LIVE -->
+    <div class="coord-pill" id="coordPill">CRS: EPSG:4326 • Lat: -4.9000, Lon: 105.0500</div>
+
+    <!-- TIME SLIDER DOCK -->
+    <div class="time-dock" id="timeDock">
+      <div class="time-top">
+        <div class="time-btns">
+          <button class="t-btn" id="btnPrevMonth" title="Bulan sebelumnya" aria-label="Bulan sebelumnya">◀</button>
+          <button class="t-btn t-play" id="btnPlayPause" title="Putar animasi bulanan" aria-label="Putar animasi">▶</button>
+          <button class="t-btn" id="btnNextMonth" title="Bulan berikutnya" aria-label="Bulan berikutnya">▶|</button>
+        </div>
+        <div class="time-meta">
+          <strong id="timeLabel">September 2026</strong>
+          <span id="timeSub">SPI-3 • 3 dekad lengkap (final)</span>
+        </div>
+        <div class="time-right-badges">
+          <button class="btn btn-xs btn-danger" id="btnDeletePeriod" hidden title="Hapus periode simulasi ini dari SQLite">Hapus Simulasi</button>
+          <span class="badge-period" id="timeBadge">Bulan 9/11</span>
+        </div>
+      </div>
+      <input type="range" id="timeSlider" min="0" max="10" value="8" aria-label="Slider waktu periode SPI dan curah hujan" />
+      <div class="time-ticks" id="timeTicks"></div>
+    </div>
+  </main>
+
+  <!-- MODAL 1: CRUD TITIK POTENSIAL EMBUNG (TAMBAH & UBAH KE SQLITE) -->
+  <div class="modal-backdrop" id="modalEmbung" hidden>
+    <div class="modal modal-md">
+      <div class="modal-head">
+        <h3 id="embungModalTitle">Tambah Titik Potensial Embung (SQLite DB)</h3>
+        <button class="icon-close" data-close="modalEmbung" aria-label="Tutup modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="embIdInput" />
+        <div class="pip-detect-bar">
+          <div>Deteksi Wilayah (<em>Point-in-Polygon</em>): <strong id="embPipResult">-</strong></div>
+          <button class="btn btn-xs btn-outline" id="btnRepickPoint" type="button">Pilih / Pindah di Peta</button>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="form-field span-2">
+            <label for="embNama">Nama Lokasi Potensial Embung *</label>
+            <input type="text" id="embNama" placeholder="Contoh: Embung Pertanian Sukadana Baru" />
+          </div>
+          <div class="form-field">
+            <label for="embKabSelect">Kabupaten / Kota</label>
+            <select id="embKabSelect"></select>
+          </div>
+          <div class="form-field">
+            <label for="embSkor">Nilai Skor WO (1,00 – 5,00) *</label>
+            <input type="number" id="embSkor" step="0.05" min="1" max="5" value="4.50" />
+          </div>
+          <div class="form-field">
+            <label for="embPrio">Kelas Prioritas</label>
+            <select id="embPrio">
+              <option value="Sangat tinggi">Sangat tinggi</option>
+              <option value="Tinggi">Tinggi</option>
+              <option value="Sedang">Sedang</option>
+              <option value="Rendah">Rendah</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="embElev">Elevasi (m mdpl)</label>
+            <input type="number" id="embElev" step="0.1" value="35.0" />
+          </div>
+          <div class="form-field">
+            <label for="embJarak">Jarak Sungai (m)</label>
+            <input type="number" id="embJarak" step="10" min="0" value="150" />
+          </div>
+          <div class="form-field">
+            <label for="embSlope">Kemiringan Lereng (°)</label>
+            <input type="number" id="embSlope" step="0.1" min="0" value="2.0" />
+          </div>
+          <div class="form-field">
+            <label for="embLat">Latitude (WGS84 / EPSG:4326) *</label>
+            <input type="number" id="embLat" step="0.000001" />
+          </div>
+          <div class="form-field">
+            <label for="embLon">Longitude (WGS84 / EPSG:4326) *</label>
+            <input type="number" id="embLon" step="0.000001" />
+          </div>
+          <div class="form-field span-2">
+            <label for="embKet">Keterangan</label>
+            <textarea id="embKet" rows="2" placeholder="Catatan teknis & survei lapangan..."></textarea>
+          </div>
+        </div>
+        <div class="validation-box error" id="embValidationBox" hidden></div>
+      </div>
+      <div class="modal-foot">
+        <span class="modal-hint">Disimpan persisten ke tabel <code>titik_embung</code> di SQLite.</span>
+        <div class="foot-btns">
+          <button class="btn btn-outline" data-close="modalEmbung">Batal</button>
+          <button class="btn btn-emerald" id="btnSaveEmbung">Simpan ke Database</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: SIMULASI & SIMPAN PERIODE CSV KE DATABASE SQLITE -->
+  <div class="modal-backdrop" id="modalDemo" hidden>
+    <div class="modal">
+      <div class="modal-head">
+        <h3>Simulasi &amp; Tambah Periode Curah Hujan Terbaru (Simpan ke SQLite DB)</h3>
+        <button class="icon-close" data-close="modalDemo" aria-label="Tutup modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          Unggah atau edit CSV dengan kolom wajib <code>kabupaten,bulan,curah_hujan_mm</code>.
+          Server menghitung ulang <strong>SPI-1, SPI-3, SPI-6</strong> menggunakan parameter Gamma
+          1981–2025 dari SQLite (selisih ≤ 5×10⁻⁹ terhadap Python SciPy), menyimpannya ke tabel
+          <code>spi_bulanan</code>, dan langsung memperbarui Peta P4/P5, Time Slider, &amp; Grafik Tren.
+        </p>
+
+        <div class="form-grid-2" style="margin-bottom:10px">
+          <div class="form-field">
+            <label for="simYearInput">Tahun Periode</label>
+            <input type="number" id="simYearInput" value="2026" min="2026" max="2035" />
+          </div>
+          <div class="form-field">
+            <label for="simLabelInput">Label Tampilan (Opsional)</label>
+            <input type="text" id="simLabelInput" placeholder="Contoh: Desember 2026 (Simulasi DB)" />
+          </div>
+        </div>
+
+        <div class="demo-actions-bar">
+          <label class="file-btn">
+            Pilih File CSV...
+            <input type="file" id="csvFileInput" accept=".csv,text/csv" hidden />
+          </label>
+          <button class="btn btn-outline btn-sm" id="btnLoadSampleCsv">Muat Contoh CSV (Desember 2026)</button>
+          <a class="btn btn-outline btn-sm" href="data/contoh_curah_hujan_des2026.csv" download="contoh_curah_hujan_des2026.csv">
+            Unduh Contoh CSV
+          </a>
+        </div>
+
+        <label class="field-label" for="csvTextarea">Isi CSV (dapat diedit langsung):</label>
+        <textarea id="csvTextarea" rows="8" spellcheck="false" placeholder="kabupaten,bulan,curah_hujan_mm&#10;Lampung Timur,12,85.0&#10;..."></textarea>
+
+        <div class="validation-box" id="csvValidationBox" hidden></div>
+      </div>
+      <div class="modal-foot">
+        <span class="modal-hint">Periode tersimpan di SQLite &amp; otomatis tampil di Time Slider &amp; Grafik Tren.</span>
+        <div class="foot-btns">
+          <button class="btn btn-outline" data-close="modalDemo">Batal</button>
+          <button class="btn btn-primary" id="btnRunDemoCsv">Hitung SPI &amp; Simpan ke Database</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: CATATAN METODE, SUMBER DATA & KETERBATASAN -->
+  <div class="modal-backdrop" id="modalMethods" hidden>
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <h3>Catatan Metode, Sumber Data &amp; Keterbatasan (Kelompok IK-05)</h3>
+        <button class="icon-close" data-close="modalMethods" aria-label="Tutup modal">✕</button>
+      </div>
+      <div class="modal-body method-content">
+        <h4>1. Identitas &amp; Arsitektur Sistem</h4>
+        <p>
+          Proyek Akhir SIG (S1 Ilmu Komputer) — <strong>Kelompok IK-05</strong>
+          (Palwa Abiyyu Jaya, Muhamad Arif, Fx Novryandhika W.). Backend <strong>Node.js + SQLite (<code>node:sqlite</code>)</strong>
+          menyajikan 7 tabel spasial/atribut (<code>kabupaten_lampung</code>, <code>titik_embung</code>,
+          <code>titik_bendung</code>, <code>prioritas_poligon</code>, <code>jaringan_sungai</code>,
+          <code>gamma_params</code>, <code>spi_bulanan</code>) lengkap dengan 5 Peta Wajib (P1–P5),
+          Grafik Tren Chart.js, CRUD penuh, dan Kueri Spasial Buffer/PIP.
+        </p>
+
+        <h4>2. Metode SPI &amp; Weighted Overlay (Grid 500 m, EPSG:32748)</h4>
+        <ul>
+          <li><strong>SPI:</strong> Distribusi Gamma 2-parameter (MLE, <code>floc=0</code>) + probabilitas nol <code>q=m/n</code>, kalibrasi <strong>1981–2025 (45 tahun penuh)</strong>. Validasi SPI-3: <code>mean = 0,00093</code>, <code>SD = 1,00019</code>; selisih Python vs JS <code>5,01 × 10⁻⁹</code>.</li>
+          <li><strong>Weighted Overlay:</strong> <code>0,40×SPI + 0,30×Sungai + 0,20×Slope + 0,10×CurahHujan</code>. Kelas 4 tingkat (raster 500 m): Sangat tinggi 50,58%, Tinggi 45,46%, Sedang 3,96%, Rendah 0,00%. Tersedia pula tampilan 3 kelas Natural Breaks (Jenks) kabupaten pada P4.</li>
+          <li><strong>21 Titik Embung &amp; 6 Bendung Eksisting:</strong> 15 dasar + 6 terluas Sangat tinggi (jarak min 6,73 km, skor sampel raster 4,20–5,00), ditambah 6 bendung/bendungan eksisting terverifikasi (Batutegi, Way Sekampung, Margatiga, Way Rarem, Way Jepara, Argoguruh).</li>
+        </ul>
+
+        <h4>3. Sumber Data</h4>
+        <ul>
+          <li>Curah Hujan CHIRPS (1981–2026): <strong>HDX / WFP / CHC UCSB</strong>.</li>
+          <li>Batas Administrasi 15 Kab/Kota: <strong>HDX COD-AB Indonesia</strong> (UN OCHA/BPS; <code>ID1888 Danau</code> dikeluarkan).</li>
+          <li>Jaringan Sungai: <strong>OpenStreetMap</strong> (4.362 km) + Turunan <strong>Copernicus DEM GLO-30</strong> (5.021 km).</li>
+          <li>DEM &amp; Lereng: <strong>Copernicus DEM GLO-30 (30 m, ESA)</strong>.</li>
+        </ul>
+
+        <h4>4. Keterbatasan &amp; Catatan Survei Lapangan</h4>
+        <div class="disclaimer-box">
+          <ul>
+            <li><strong>Nov 2026 parsial:</strong> Data HDX berhenti di Dekad-1 (<code>2026-11-01</code>, <code>prelim</code>) sehingga dihitung <em>rolling apple-to-apple</em>; Okt 2026 berstatus <code>prelim</code>.</li>
+            <li><strong>Tanpa layer kawasan lindung &amp; permukiman resmi:</strong> Dicatat sebagai keterbatasan penapisan.</li>
+            <li><strong>WAJIB SURVEI LAPANGAN:</strong> Hasil GIS <strong>bukan bukti kelayakan teknis pembangunan</strong>; pembangunan embung wajib melalui survei topografi, geoteknik, hidrologi lokal, status lahan, dan kajian lingkungan.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span class="modal-hint">CRS Analisis: EPSG:32748 • CRS DB &amp; Web: EPSG:4326</span>
+        <button class="btn btn-primary" data-close="modalMethods">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="js/spi-math.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
