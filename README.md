@@ -58,12 +58,30 @@ Proyek Akhir Mata Kuliah **Sistem Informasi Geografis (SIG)** — Program Studi 
 ```text
 PROYEK_EMBUNG/
 ├── api/
-│   ├── index.js                           # Entry point Vercel Serverless API (/api/*)
-│   └── _supabase-handler.js               # Adapter Supabase PostGIS RPC & PostgREST
-├── vercel.json                            # Konfigurasi routing Vercel (/api/* & 07_WebGIS/)
-├── server.js                              # Server lokal dual-mode (Supabase PostGIS / SQLite)
+│   └── index.js                           # Entry point Vercel Serverless API -> Router MVC
+├── src/                                   # === BACKEND MVC (Vercel & Lokal) ===
+│   ├── config/
+│   │   ├── env.js                         # Deteksi mode Supabase PostGIS Cloud vs SQLite Lokal
+│   │   ├── http.js                        # Helper JSON, CORS & parser body HTTP
+│   │   ├── supabaseClient.js              # Klien Supabase PostgREST & PostGIS RPC (0 deps)
+│   │   └── sqliteClient.js                # Klien SQLite Lokal lazy-loaded (node:sqlite)
+│   ├── models/
+│   │   ├── mapLayerModel.js               # Model Layer Peta (Kabupaten, Prioritas, Sungai, Bendung)
+│   │   ├── embungModel.js                 # Model CRUD Titik Potensial Embung
+│   │   ├── spiModel.js                    # Model Parameter Gamma & Runtun Waktu SPI
+│   │   └── spatialModel.js                # Model Kueri Spasial (Buffer, PIP, Within-Kabupaten)
+│   ├── controllers/
+│   │   ├── healthController.js            # Controller /api/health
+│   │   ├── mapLayerController.js          # Controller /api/kabupaten, /prioritas, /sungai, /bendung
+│   │   ├── embungController.js            # Controller CRUD /api/embung(/:id)
+│   │   ├── spiController.js               # Controller /api/gamma & /api/periods(/:id)
+│   │   └── spatialController.js           # Controller /api/spatial/*
+│   └── routes/
+│       └── apiRouter.js                   # Router terpusat memetakan /api/* -> Controller
+├── vercel.json                            # Konfigurasi routing Vercel (outputDirectory 07_WebGIS)
+├── server.js                              # Server lokal dual-mode (Static View + Router MVC)
 ├── package.json                           # Konfigurasi Node.js 22 (0 npm dependencies)
-├── README.md                              # Dokumentasi proyek, instalasi, hosting & pembagian tugas
+├── README.md                              # Dokumentasi proyek, arsitektur MVC, hosting & tugas
 ├── Laporan_Proyek_Akhir_SIG_IK05.md       # Laporan proyek akhir lengkap + naskah demo 5 menit
 ├── database/
 │   ├── 01_supabase_schema_postgis.sql     # Skema 7 tabel PostGIS + 6 fungsi RPC spasial Supabase
@@ -77,7 +95,14 @@ PROYEK_EMBUNG/
 ├── 04_Data_DEM/                           # dem_lampung_500m_utm48s.tif & flow_accum
 ├── 05_Hasil_Analisis/                     # Proyek QGIS (.qgz), raster skor, WO, sensitivitas, 21 titik
 ├── 06_Peta_Final/                         # Peta P1, P2, Peta Final & 6 Peta Tematik (PDF 300 DPI)
-└── 07_WebGIS/                             # Frontend Leaflet.js (index.html, css/, js/spi-math.js, js/app.js)
+└── 07_WebGIS/                             # === VIEW & FRONTEND MVC (Leaflet.js) ===
+    ├── index.html                         # Template View utama
+    ├── css/style.css                      # Styling View
+    └── js/
+        ├── spi-math.js                    # Modul domain matematika SPI Gamma campuran
+        ├── model/webgisModel.js           # Frontend Model (State, Data Store & REST Client)
+        ├── view/mapView.js                # Frontend View (Simbolisasi, Jenks, Toast & Badge)
+        └── controller/appController.js    # Frontend Controller (Event Peta, CRUD & Kueri Spasial)
 ```
 
 ---

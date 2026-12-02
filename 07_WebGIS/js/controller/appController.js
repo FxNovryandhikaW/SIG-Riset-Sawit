@@ -1,41 +1,33 @@
 /**
- * Aplikasi Utama WebGIS — 5 Peta Wajib (P1-P5), Grafik Tren Chart.js,
- * Live SQLite REST API (Full CRUD) & Kueri Spasial (Buffer + Point-in-Polygon)
- * Proyek Akhir SIG Kelompok IK-05 — Prioritas Pembangunan Embung Provinsi Lampung
+ * Frontend Controller (MVC): Orkestrasi Peta Leaflet, 5 Peta Wajib (P1-P5),
+ * Grafik Tren Chart.js, Event UI, CRUD Embung & Kueri Spasial.
+ * Menggunakan window.WebGisModel (Model), window.WebGisView (View) & window.SpiMath.
  */
-(function () {
+(function (Model, View, SpiMath) {
   'use strict';
 
-  const STATE = {
-    dbConnected: false,
-    activeMap: 'P4',       // 'P1' | 'P2' | 'P3' | 'P4' | 'P5'
-    p4Sub: 'raster4',      // 'raster4' (4 kelas 500m) | 'jenks3' (3 kelas Jenks Kab)
-    p5Sub: 'rain',         // 'rain' (Curah Hujan 5 kelas mm/bln) | 'spi' (SPI Diverging)
-    spiScale: 'spi_3',     // 'spi_1' | 'spi_3' | 'spi_6'
-    periodIdx: 8,          // Default: 2026-09 (September 2026)
-    playing: false,
-    playTimer: null,
-    sortKey: 'rank',
-    sortDir: 'asc',
-    searchQuery: '',
-    selectedPcode: null,
-    mapMode: null,         // null | 'add_embung' | 'repick_embung' | 'buffer_pick'
-    bufferRadiusKm: 15,
-    lastBufferPoint: null,
-    spatialFilter: 'all',
-  };
-
-  const DATA = {
-    kabupaten: null,
-    prioritas: null,
-    sungai: null,
-    titik: null,
-    bendung: null,
-    gamma: null,
-    periods: [],
-    withinKab: null,
-    nameToPcode: new Map(),
-  };
+  const { STATE, DATA } = Model;
+  const {
+    PRIO4_COLORS,
+    RAIN5_BREAKS,
+    RAIN5_COLORS,
+    RAIN5_LABELS,
+    P3_HIST_BREAKS,
+    P3_HIST_LABELS,
+    RIVER_TYPE_COLORS,
+    MONTH_NAMES,
+    normalizeKabName,
+    jenksBreaks,
+    getSeqColor,
+    getSpiColor,
+    getSpiPillClass,
+    showToast,
+    formatId,
+    escapeHtml,
+    updateDbBadge,
+    setDbOfflineBadge,
+    triggerDownload,
+  } = View;
 
   const LAYERS = {
     basemaps: {},
@@ -55,163 +47,6 @@
   const kabLayerByPcode = new Map();
   const embungLayerById = new Map();
 
-  // Simbolisasi warna wajib
-  const PRIO4_COLORS = {
-    4: '#15803d', // Sangat tinggi: hijau tua
-    3: '#86efac', // Tinggi: hijau muda
-    2: '#facc15', // Sedang: kuning
-    1: '#dc2626', // Rendah: merah
-  };
-
-  // Sequential 5 kelas Curah Hujan Bulanan (mm/bulan) — untuk P3 & P5
-  const RAIN5_BREAKS = [75, 150, 225, 300];
-  const RAIN5_COLORS = ['#eff6ff', '#bfdbfe', '#60a5fa', '#2563eb', '#1e3a8a'];
-  const RAIN5_LABELS = [
-    '< 75 mm/bln (Sangat Rendah)',
-    '75 – 150 mm/bln (Rendah)',
-    '150 – 225 mm/bln (Menengah)',
-    '225 – 300 mm/bln (Tinggi)',
-    '> 300 mm/bln (Sangat Tinggi)',
-  ];
-
-  // Sequential 5 kelas Curah Hujan Rerata Bulanan Historis (P3: 189–239 mm/bulan)
-  const P3_HIST_BREAKS = [202, 217, 224, 231];
-  const P3_HIST_LABELS = [
-    '≤ 202 mm/bln (Sangat Rendah)',
-    '202 – 217 mm/bln (Rendah)',
-    '217 – 224 mm/bln (Menengah)',
-    '224 – 231 mm/bln (Tinggi)',
-    '> 231 mm/bln (Sangat Tinggi)',
-  ];
-
-  // Kualitatif Unique Values Sungai (P2)
-  const RIVER_TYPE_COLORS = {
-    river: '#1d4ed8',
-    canal: '#9333ea',
-    stream: '#0d9488',
-  };
-
-  const MONTH_NAMES = [
-    '', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember',
-  ];
-
-  // =========================================================================
-  // UTILITAS & NATURAL BREAKS (JENKS 1D UNTUK P4 SUB-MODE 3 KELAS)
-  // =========================================================================
-  function normalizeKabName(str) {
-    return String(str || '')
-      .trim()
-      .toUpperCase()
-      .replace(/^(KABUPATEN|KAB\.|KOTA ADM\.|KOTA)\s+/, '')
-      .replace(/[^A-Z0-9]+/g, ' ')
-      .trim();
-  }
-
-  function jenksBreaks(values, numClasses) {
-    const sorted = values.slice().sort((a, b) => a - b);
-    const n = sorted.length;
-    if (n <= numClasses) return sorted.slice(0, numClasses - 1);
-
-    const lower = Array.from({ length: n + 1 }, () => new Array(numClasses + 1).fill(0));
-    const vmat = Array.from({ length: n + 1 }, () => new Array(numClasses + 1).fill(Infinity));
-    for (let i = 1; i <= numClasses; i++) {
-      lower[1][i] = 1;
-      vmat[1][i] = 0;
-    }
-    for (let l = 2; l <= n; l++) {
-      let sum = 0, sumSq = 0, w = 0;
-      for (let m = 1; m <= l; m++) {
-        const li = l - m + 1;
-        const val = sorted[li - 1];
-        w++; sum += val; sumSq += val * val;
-        const variance = sumSq - (sum * sum) / w;
-        const prev = li - 1;
-        if (prev !== 0) {
-          for (let j = 2; j <= numClasses; j++) {
-            if (vmat[l][j] >= variance + vmat[prev][j - 1]) {
-              lower[l][j] = li;
-              vmat[l][j] = variance + vmat[prev][j - 1];
-            }
-          }
-        }
-      }
-      lower[l][1] = 1;
-      vmat[l][1] = sumSq - (sum * sum) / w;
-    }
-    const breaks = [];
-    let k = n;
-    for (let j = numClasses; j >= 2; j--) {
-      const idx = lower[k][j] - 2;
-      breaks.unshift(sorted[Math.max(0, idx)]);
-      k = lower[k][j] - 1;
-    }
-    return breaks;
-  }
-
-  function getSeqColor(val, breaks, colors) {
-    if (!Number.isFinite(val)) return '#cbd5e1';
-    for (let i = 0; i < breaks.length; i++) {
-      if (val <= breaks[i]) return colors[i];
-    }
-    return colors[colors.length - 1];
-  }
-
-  function getSpiColor(spi) {
-    if (!Number.isFinite(spi)) return '#cbd5e1';
-    if (spi <= -2.0) return '#7f1d1d';
-    if (spi <= -1.5) return '#dc2626';
-    if (spi <= -1.0) return '#f97316';
-    if (spi < 1.0) return '#f8fafc';
-    if (spi < 1.5) return '#93c5fd';
-    if (spi < 2.0) return '#2563eb';
-    return '#1e3a8a';
-  }
-
-  function getSpiPillClass(spi) {
-    if (spi <= -1.5) return 'spi-dry-ext';
-    if (spi <= -1.0) return 'spi-dry-mod';
-    if (spi < 1.0) return 'spi-normal';
-    return 'spi-wet';
-  }
-
-  function showToast(msg) {
-    const el = document.getElementById('toast');
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(el._t);
-    el._t = setTimeout(() => el.classList.remove('show'), 3600);
-  }
-
-  function formatId(num, decimals = 2) {
-    if (!Number.isFinite(Number(num))) return '-';
-    return Number(num).toLocaleString('id-ID', {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-    });
-  }
-
-  function escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  async function apiJson(url, opts = {}) {
-    const res = await fetch(url, {
-      headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
-      ...opts,
-    });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(body.error || `HTTP ${res.status}`);
-    return body;
-  }
-
-  // =========================================================================
-  // INISIALISASI PETA & BASEMAP
-  // =========================================================================
   function initMap() {
     map = L.map('map', {
       center: [-4.85, 105.05],
@@ -246,109 +81,24 @@
     map.on('click', onMapClick);
   }
 
-  // =========================================================================
-  // MEMUAT DATA LANGSUNG DARI DATABASE SQLITE
-  // =========================================================================
   async function loadAllFromDatabase() {
-    try {
-      const health = await apiJson('/api/health');
-      STATE.dbConnected = health.status === 'ok';
-      updateDbBadge(health);
-
-      const [kab, prio, riv, pts, bdg, gamma, per, within] = await Promise.all([
-        apiJson('/api/kabupaten'),
-        apiJson('/api/prioritas'),
-        apiJson('/api/sungai'),
-        apiJson('/api/embung'),
-        apiJson('/api/bendung'),
-        apiJson('/api/gamma'),
-        apiJson('/api/periods'),
-        apiJson('/api/spatial/within-kabupaten'),
-      ]);
-
-      DATA.kabupaten = kab;
-      DATA.prioritas = prio;
-      DATA.sungai = riv;
-      DATA.titik = pts;
-      DATA.bendung = bdg;
-      DATA.gamma = gamma;
-      DATA.periods = per.periods || [];
-      DATA.withinKab = within;
-    } catch (err) {
-      console.warn('API SQLite tidak tersedia, fallback statis:', err);
-      STATE.dbConnected = false;
-      document.getElementById('dbDot').classList.add('offline');
-      document.getElementById('dbStatusText').textContent = 'Mode Statis (Tanpa DB)';
-
-      const [kab, prio, riv, pts, gamma, per] = await Promise.all([
-        fetch('data/kabupaten_lampung.geojson').then((r) => r.json()),
-        fetch('data/prioritas_embung.geojson').then((r) => r.json()),
-        fetch('data/sungai_lampung.geojson').then((r) => r.json()),
-        fetch('data/titik_embung_21.geojson').then((r) => r.json()),
-        fetch('data/gamma_params_lampung.json').then((r) => r.json()),
-        fetch('data/spi_2026_jan_nov.json').then((r) => r.json()),
-      ]);
-      DATA.kabupaten = kab;
-      DATA.prioritas = prio;
-      DATA.sungai = riv;
-      DATA.titik = pts;
-      DATA.bendung = { type: 'FeatureCollection', features: [] };
-      DATA.gamma = gamma;
-      DATA.periods = per.periods || [];
-    }
+    const health = await Model.loadAllData(normalizeKabName);
+    if (health && STATE.dbConnected) updateDbBadge(health);
+    else setDbOfflineBadge();
 
     const selKab = document.getElementById('embKabSelect');
     selKab.innerHTML = '';
     for (const f of DATA.kabupaten.features) {
-      const pcode = f.properties.pcode;
-      const nama = f.properties.kabupaten;
-      DATA.nameToPcode.set(normalizeKabName(nama), pcode);
-      DATA.nameToPcode.set(pcode.toUpperCase(), pcode);
       const opt = document.createElement('option');
-      opt.value = pcode;
-      opt.textContent = nama;
+      opt.value = f.properties.pcode;
+      opt.textContent = f.properties.kabupaten;
       selKab.appendChild(opt);
     }
-    DATA.nameToPcode.set('TULANGBAWANG', 'ID1808');
-    DATA.nameToPcode.set('BANDAR LAMPUNG', 'ID1871');
-    DATA.nameToPcode.set('METRO', 'ID1872');
-    DATA.nameToPcode.set('TUBABA', 'ID1812');
-
-    const sepIdx = DATA.periods.findIndex((p) => p.period_id === '2026-09');
-    if (sepIdx >= 0) STATE.periodIdx = sepIdx;
-  }
-
-  function updateDbBadge(health) {
-    document.getElementById('dbDot').classList.remove('offline');
-    const c = health.counts;
-    const tag = String(health.engine || '').toLowerCase().includes('postgis')
-      ? 'PostGIS Cloud'
-      : 'SQLite Lokal';
-    document.getElementById('dbStatusText').textContent =
-      `${tag} (${c.titik_embung} Embung • ${c.titik_bendung || 0} Bendung • ${c.periode_spi} Bln)`;
   }
 
   async function reloadDynamicDataFromDb(keepPeriodId = null) {
-    const [health, kab, pts, per, within] = await Promise.all([
-      apiJson('/api/health'),
-      apiJson('/api/kabupaten'),
-      apiJson('/api/embung'),
-      apiJson('/api/periods'),
-      apiJson('/api/spatial/within-kabupaten'),
-    ]);
+    const health = await Model.reloadDynamicData(keepPeriodId);
     updateDbBadge(health);
-    DATA.kabupaten = kab;
-    DATA.titik = pts;
-    DATA.periods = per.periods || [];
-    DATA.withinKab = within;
-
-    if (keepPeriodId) {
-      const idx = DATA.periods.findIndex((p) => p.period_id === keepPeriodId);
-      if (idx >= 0) STATE.periodIdx = idx;
-    } else if (STATE.periodIdx >= DATA.periods.length) {
-      STATE.periodIdx = DATA.periods.length - 1;
-    }
-
     rebuildEmbungLayer();
     rebuildTimeSliderTicks();
     refreshAll();
@@ -852,7 +602,7 @@
     document.getElementById('timeSub').textContent =
       `${pMap} • ${STATE.spiScale.toUpperCase().replace('_', '-')} • ` +
       (per.is_simulation
-        ? 'Periode simulasi tersimpan di SQLite DB'
+        ? 'Periode simulasi tersimpan di database DB'
         : per.n_dekad === 3
           ? `3 dekad (${per.version})`
           : 'Parsial Dekad-1 (rolling apple-to-apple)');
@@ -1019,15 +769,15 @@
   // =========================================================================
   async function runBufferQuery(lat, lon, radiusKm) {
     if (!STATE.dbConnected) {
-      showToast('Kueri buffer memerlukan server SQLite aktif.');
+      showToast('Kueri buffer memerlukan server database aktif.');
       return;
     }
     STATE.lastBufferPoint = { lat, lon };
     const box = document.getElementById('bufferResultBox');
-    box.innerHTML = '<div class="spatial-summary">Menjalankan kueri buffer Haversine di server SQLite...</div>';
+    box.innerHTML = '<div class="spatial-summary">Menjalankan kueri buffer Haversine di server database...</div>';
 
     try {
-      const res = await apiJson(`/api/spatial/buffer?lat=${lat}&lon=${lon}&radius_km=${radiusKm}`);
+      const res = await Model.queryBuffer(lat, lon, radiusKm);
       LAYERS.bufferGroup.clearLayers();
 
       const circle = L.circle([lat, lon], {
@@ -1108,7 +858,7 @@
     const totalPts = filtered.reduce((a, b) => a + b.pipCount, 0);
 
     document.getElementById('spatialFilterSummary').innerHTML =
-      `Ditemukan <strong>${filtered.length}</strong> kabupaten/kota dengan total <strong>${totalPts} titik embung</strong> (<em>Point-in-Polygon</em> SQLite).`;
+      `Ditemukan <strong>${filtered.length}</strong> kabupaten/kota dengan total <strong>${totalPts} titik embung</strong> (<em>Point-in-Polygon</em> Database).`;
 
     const listEl = document.getElementById('spatialFilterList');
     listEl.innerHTML = filtered
@@ -1162,7 +912,7 @@
       document.getElementById('embLat').value = lat;
       document.getElementById('embLon').value = lon;
       try {
-        const pip = await apiJson(`/api/spatial/point-in-polygon?lat=${lat}&lon=${lon}`);
+        const pip = await Model.queryPointInPolygon(lat, lon);
         document.getElementById('embPipResult').textContent = pip.inside_lampung
           ? `${pip.kabupaten} (${pip.pcode})`
           : 'Di luar batas Provinsi Lampung';
@@ -1182,9 +932,9 @@
   }
 
   function openNewEmbungMode() {
-    if (!STATE.dbConnected) { showToast('CRUD memerlukan server SQLite aktif.'); return; }
+    if (!STATE.dbConnected) { showToast('CRUD memerlukan server database aktif.'); return; }
     document.getElementById('embIdInput').value = '';
-    document.getElementById('embungModalTitle').textContent = 'Tambah Titik Potensial Embung Baru (SQLite DB)';
+    document.getElementById('embungModalTitle').textContent = 'Tambah Titik Potensial Embung Baru (Database)';
     document.getElementById('embNama').value = '';
     document.getElementById('embSkor').value = '4.50';
     document.getElementById('embPrio').value = 'Sangat tinggi';
@@ -1192,7 +942,7 @@
     document.getElementById('embJarak').value = '150';
     document.getElementById('embSlope').value = '2.0';
     document.getElementById('embKet').value =
-      'Titik kandidat ditambahkan melalui WebGIS (tersimpan di SQLite). Wajib verifikasi survei teknis lapangan.';
+      'Titik kandidat ditambahkan melalui WebGIS (tersimpan di database). Wajib verifikasi survei teknis lapangan.';
     document.getElementById('embValidationBox').hidden = true;
     setMapMode('add_embung', 'Klik lokasi di peta untuk menambah Titik Embung (kabupaten terdeteksi otomatis via Point-in-Polygon)');
   }
@@ -1202,7 +952,7 @@
     if (!feat) return;
     const p = feat.properties;
     document.getElementById('embIdInput').value = p.id;
-    document.getElementById('embungModalTitle').textContent = `Ubah Titik Embung #${p.id} (SQLite DB)`;
+    document.getElementById('embungModalTitle').textContent = `Ubah Titik Embung #${p.id} (Database)`;
     document.getElementById('embPipResult').textContent = `${p.kabupaten} (${p.pcode || '-'})`;
     document.getElementById('embNama').value = p.nama_lokasi;
     if (p.pcode) document.getElementById('embKabSelect').value = p.pcode;
@@ -1239,8 +989,8 @@
 
     try {
       const res = id
-        ? await apiJson(`/api/embung/${id}`, { method: 'PUT', body: JSON.stringify(payload) })
-        : await apiJson('/api/embung', { method: 'POST', body: JSON.stringify(payload) });
+        ? await Model.updateEmbung(id, payload)
+        : await Model.createEmbung(payload);
 
       vbox.hidden = true;
       document.getElementById('modalEmbung').hidden = true;
@@ -1256,9 +1006,9 @@
 
   async function deleteEmbungById(id) {
     const feat = DATA.titik.features.find((f) => f.properties.id === id);
-    if (!window.confirm(`Hapus "${feat ? feat.properties.nama_lokasi : `#${id}`}" secara permanen dari database SQLite?`)) return;
+    if (!window.confirm(`Hapus "${feat ? feat.properties.nama_lokasi : `#${id}`}" secara permanen dari database?`)) return;
     try {
-      const res = await apiJson(`/api/embung/${id}`, { method: 'DELETE' });
+      const res = await Model.deleteEmbung(id);
       await reloadDynamicDataFromDb(DATA.periods[STATE.periodIdx]?.period_id);
       showToast(res.message);
     } catch (err) {
@@ -1312,10 +1062,7 @@
     const label = document.getElementById('simLabelInput').value.trim() || `${MONTH_NAMES[month]} ${year} (Simulasi DB)`;
 
     try {
-      const res = await apiJson('/api/periods', {
-        method: 'POST',
-        body: JSON.stringify({ year, month, period_id: periodId, label, rows: parsed.rows }),
-      });
+      const res = await Model.saveSimulationPeriod({ year, month, period_id: periodId, label, rows: parsed.rows });
       vbox.hidden = true;
       document.getElementById('modalDemo').hidden = true;
       await reloadDynamicDataFromDb(res.period_id);
@@ -1331,9 +1078,9 @@
   async function deleteActiveSimPeriod() {
     const per = DATA.periods[STATE.periodIdx];
     if (!per || !per.is_simulation) return;
-    if (!window.confirm(`Hapus periode simulasi "${per.label}" (${per.period_id}) dari database SQLite?`)) return;
+    if (!window.confirm(`Hapus periode simulasi "${per.label}" (${per.period_id}) dari database?`)) return;
     try {
-      const res = await apiJson(`/api/periods/${per.period_id}`, { method: 'DELETE' });
+      const res = await Model.deleteSimulationPeriod(per.period_id);
       await reloadDynamicDataFromDb('2026-09');
       showToast(res.message);
     } catch (err) {
@@ -1344,15 +1091,6 @@
   // =========================================================================
   // EKSPOR CSV & GEOJSON
   // =========================================================================
-  function triggerDownload(filename, content, mime) {
-    const blob = new Blob([content], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = filename;
-    document.body.appendChild(a); a.click(); a.remove();
-    URL.revokeObjectURL(url);
-  }
-
   function downloadActiveCsv() {
     const rows = getActiveRows().sort((a, b) => a.rank - b.rank);
     const per = DATA.periods[STATE.periodIdx];
@@ -1615,4 +1353,4 @@
   }
 
   document.addEventListener('DOMContentLoaded', boot);
-})();
+})(window.WebGisModel, window.WebGisView, window.SpiMath);
