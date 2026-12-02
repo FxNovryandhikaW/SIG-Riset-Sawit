@@ -1,0 +1,6 @@
+﻿skenario,bobot_spi_sungai_slope_ch,rerata_skor_provinsi,luas_sangat_tinggi_km2,selisih_luas_st_vs_base_km2,kesamaan_kelas_piksel_pct,spearman_rho_peringkat,spearman_p_value,pergeseran_peringkat_maks,top_3_kabupaten
+"Baseline (40/30/20/10, CH rendah=tinggi, SPI Sep-26)",40/30/20/10,3.9598,16970.5,0.0,100.0,1.0,0.0,0,"Kota Metro, Lampung Selatan, Lampung Timur"
+Sens_1: Bobot SPI 30% (30/35/25/10),30/35/25/10,3.8933,16047.75,-922.75,90.87,0.9786,0.0,3,"Kota Metro, Lampung Selatan, Lampung Timur"
+Sens_2: Bobot SPI 50% (50/25/15/10),50/25/15/10,4.0263,17930.5,960.0,95.59,1.0,0.0,0,"Kota Metro, Lampung Selatan, Lampung Timur"
+"Sens_3: Arah CH Dibalik (40/30/20/10, CH tinggi=tinggi)",40/30/20/10,4.0224,18993.75,2023.25,81.87,0.5429,0.036522,8,"Tulang Bawang Barat, Tulang Bawang, Way Kanan"
+Sens_4: SPI Puncak Kering Agu-2026 (40/30/20/10),40/30/20/10,4.1341,20995.75,4025.25,84.18,0.7464,0.001391,7,"Pringsewu, Kota Metro, Lampung Selatan"

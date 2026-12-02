@@ -1,0 +1,8 @@
+{
+  "version": 2,
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.js?__path=$1" },
+    { "source": "/", "destination": "/07_WebGIS/index.html" },
+    { "source": "/((?!api/|07_WebGIS/).*)", "destination": "/07_WebGIS/$1" }
+  ]
+}

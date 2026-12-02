@@ -1,0 +1,15 @@
+# File analisis SIG & dokumentasi tetap tersimpan di GitHub,
+# tetapi tidak perlu di-deploy sebagai file web publik di Vercel.
+01_Data_Curah_Hujan/
+02_Data_Administrasi/
+03_Data_Sungai/
+04_Data_DEM/
+05_Hasil_Analisis/
+06_Peta_Final/
+database/
+*.py
+*.md
+server.js
+.env
+.env.local
+.env.example

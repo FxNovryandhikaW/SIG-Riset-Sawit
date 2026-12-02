@@ -1,0 +1,15 @@
+# Render.com Blueprint — Deploy 1-Klik WebGIS + Database SQLite (Gratis)
+# Panduan: Hubungkan repositori GitHub di https://dashboard.render.com -> New -> Blueprint
+services:
+  - type: web
+    name: webgis-embung-lampung-ik05
+    runtime: node
+    plan: free
+    buildCommand: "node -v"
+    startCommand: "node server.js"
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "22.14.0"
+      - key: DB_PATH
+        value: "/tmp/embung_lampung.db"

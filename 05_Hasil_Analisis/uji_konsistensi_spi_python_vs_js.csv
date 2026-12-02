@@ -1,0 +1,16 @@
+﻿kasus_uji,x_mm,shape,scale,q,spi_python,spi_javascript,selisih_absolut,skor_js,kategori_js,status
+Kasus 01: Lampung Tengah Sep SPI-3 (Kering 2026),91.52,2.81336,109.675012,0.0,-1.4826718,-1.48267181,1.58e-09,4,Kering Sedang,LULUS
+Kasus 02: Way Kanan Agu SPI-3 (Kering Ekstrem),95.0,5.22625,66.609486,0.0,-2.28632455,-2.28632455,3.57e-10,5,Kering Ekstrem,LULUS
+Kasus 03: Lampung Timur Mar SPI-3 (Sangat Basah),1250.0,64.538739,14.421075,0.0,2.5323163,2.53231631,2.76e-09,1,Sangat Basah Ekstrem,LULUS
+Kasus 04: Kota Metro Des SPI-3 (Demo Kemarau),210.0,11.441215,61.143469,0.0,-3.2881338,-3.2881338,3.22e-09,5,Kering Ekstrem,LULUS
+Kasus 05: Lampung Selatan Des SPI-3 (Normal),520.0,13.179653,51.943555,0.0,-0.8606748,-0.8606748,7.34e-10,3,Normal,LULUS
+Kasus 06: Mesuji Jul SPI-1 (Kering),25.0,3.303394,37.723436,0.0,-2.1083978,-2.10839779,2.36e-09,5,Kering Ekstrem,LULUS
+Kasus 07: Lampung Barat Jan SPI-1 (Basah),410.0,19.312478,15.925513,0.0,1.40095893,1.40095893,8.13e-10,2,Basah Sedang,LULUS
+Kasus 08: Pesisir Barat Okt SPI-6 (Normal),1180.0,5.388738,197.730589,0.0,0.3839601,0.3839601,1.43e-10,3,Normal,LULUS
+Kasus 09: Pringsewu Agu SPI-1 (Sangat Kering),12.0,2.190421,45.626627,0.0,-2.08173264,-2.08173264,2.14e-09,5,Kering Ekstrem,LULUS
+Kasus 10: Tulang Bawang Nov SPI-3 (Kering Sedang),310.0,3.699126,163.102638,0.0,-0.97074203,-0.97074203,5.96e-10,3,Normal,LULUS
+Kasus 11: Pesawaran Mei SPI-3 (Normal),640.0,29.19885,22.178097,0.0,-0.00165869,-0.00165869,1.91e-12,3,Normal,LULUS
+Kasus 12: Kota Bandar Lampung Feb SPI-1 (Basah),380.0,19.293099,15.004213,0.0,1.32606703,1.32606703,9.03e-10,2,Basah Sedang,LULUS
+Kasus 13: Batas Ekstrem x = 0 mm (q = 0),0.0,2.120912,45.022358,0.0,-4.75342431,-4.75342431,5.01e-09,5,Kering Ekstrem,LULUS
+Kasus 14: Uji Campuran x = 0 mm (q = 0.15),0.0,2.4,85.0,0.15,-1.03643339,-1.03643339,1.16e-09,4,Kering Sedang,LULUS
+Kasus 15: Uji Campuran x = 120 mm (q = 0.15),120.0,2.4,85.0,0.15,-0.24505661,-0.24505661,2.59e-10,3,Normal,LULUS

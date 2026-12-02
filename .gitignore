@@ -1,0 +1,28 @@
+# Rahasia kredensial Supabase lokal (WAJIB diabaikan agar tidak bocor ke GitHub!)
+.env
+.env.local
+
+# Database SQLite runtime (dibuat otomatis dari database/init_database.sql saat server start)
+database/*.db
+database/*.db-wal
+database/*.db-shm
+
+# Data mentah berukuran besar (>50 MB, diunduh dari tautan sumber resmi di README)
+01_Data_Curah_Hujan/idn-rainfall-subnat-full.csv
+02_Data_Administrasi/idn_admin_boundaries.shp.zip
+02_Data_Administrasi/cod_ab_idn/
+03_Data_Sungai/osm_waterways_lampung_raw.json
+04_Data_DEM/copernicus_glo30_tiles/
+04_Data_DEM/dem_lampung_90m_utm48s.tif
+04_Data_DEM/slope_lampung_90m_deg.tif
+04_Data_DEM/dem_lampung_glo30.vrt
+
+# Skrip pengolahan offline Python QGIS (hasil analisis, raster, SQL & peta sudah tersedia)
+*.py
+
+# File sistem & spreadsheet eksternal kelas (hindari upload data kelas lain ke repo publik)
+database/*.xlsx
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc

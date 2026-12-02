@@ -1,0 +1,26 @@
+{
+  "name": "webgis-prioritas-embung-lampung-ik05",
+  "version": "2.0.0",
+  "description": "WebGIS Pemetaan Lokasi Prioritas Pembangunan Embung Berdasarkan Indeks Kekeringan CHIRPS dan Jaringan Sungai di Provinsi Lampung (Kelompok IK-05, S1 Ilmu Komputer)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "keywords": [
+    "webgis",
+    "gis",
+    "leaflet",
+    "sqlite",
+    "postgis",
+    "lampung",
+    "chirps",
+    "spi",
+    "embung",
+    "weighted-overlay"
+  ],
+  "author": "Kelompok IK-05 (Palwa Abiyyu Jaya, Muhamad Arif, Fx Novryandhika W.)",
+  "license": "MIT"
+}

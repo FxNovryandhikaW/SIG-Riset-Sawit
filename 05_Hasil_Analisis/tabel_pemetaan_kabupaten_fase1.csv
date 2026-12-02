@@ -1,0 +1,17 @@
+﻿hdx_pcode,nama_baku_proyek,codab_pcode,codab_adm2_name,luas_codab_km2,status_cocok,catatan
+ID1801,Lampung Barat,ID1801,Lampung Barat,2420.81,COCOK_PCODE,Cocok persis pada PCODE
+ID1802,Tanggamus,ID1802,Tanggamus,2775.19,COCOK_PCODE,Cocok persis pada PCODE
+ID1803,Lampung Selatan,ID1803,Lampung Selatan,2166.91,COCOK_PCODE,Cocok persis pada PCODE
+ID1804,Lampung Timur,ID1804,Lampung Timur,3914.34,COCOK_PCODE,Cocok persis pada PCODE
+ID1805,Lampung Tengah,ID1805,Lampung Tengah,4616.14,COCOK_PCODE,Cocok persis pada PCODE
+ID1806,Lampung Utara,ID1806,Lampung Utara,2552.61,COCOK_PCODE,Cocok persis pada PCODE
+ID1807,Way Kanan,ID1807,Way Kanan,3650.97,COCOK_PCODE,Cocok persis pada PCODE
+ID1808,Tulang Bawang,ID1808,Tulangbawang,3092.74,COCOK_PCODE,Cocok persis pada PCODE (perbedaan ejaan: COD-AB 'Tulangbawang' vs baku 'Tulang Bawang' -> join pakai PCODE)
+ID1809,Pesawaran,ID1809,Pesawaran,1359.1,COCOK_PCODE,Cocok persis pada PCODE
+ID1810,Pringsewu,ID1810,Pringsewu,603.72,COCOK_PCODE,Cocok persis pada PCODE
+ID1811,Mesuji,ID1811,Mesuji,2176.29,COCOK_PCODE,Cocok persis pada PCODE
+ID1812,Tulang Bawang Barat,ID1812,Tulang Bawang Barat,1306.48,COCOK_PCODE,Cocok persis pada PCODE
+ID1813,Pesisir Barat,ID1813,Pesisir Barat,2684.44,COCOK_PCODE,Cocok persis pada PCODE
+ID1871,Kota Bandar Lampung,ID1871,Kota Bandar Lampung,175.81,COCOK_PCODE,Cocok persis pada PCODE
+ID1872,Kota Metro,ID1872,Kota Metro,77.78,COCOK_PCODE,Cocok persis pada PCODE
+,,ID1888,Danau,28.91,DIKELUARKAN_NON_KABUPATEN,"Fitur perairan (Danau Ranau / ID1888), bukan unit administrasi kabupaten/kota; dikeluarkan sebelum analisis"
