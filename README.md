@@ -86,9 +86,12 @@ PROYEK_EMBUNG/
 ├── database/
 │   ├── 01_supabase_schema_postgis.sql     # Skema 7 tabel PostGIS + 6 fungsi RPC spasial Supabase
 │   ├── 02_supabase_seed_core.sql          # Seed 15 kab, 21 embung, 6 bendung, 540 Gamma, 165 SPI
-│   ├── 03_supabase_seed_prioritas_sungai.sql # Seed poligon prioritas & 1.051 segmen sungai OSM
-│   ├── init_database.sql                  # Skema 7 tabel SQLite lokal + seed lengkap data nyata
-│   └── schema_postgis.sql                 # Skema referensi PostGIS & contoh kueri spasial
+│   ├── 03a_prioritas_kelas4.sql           # Seed poligon prioritas Sangat tinggi (222 KB)
+│   ├── 03b1_prioritas_kelas3_part1.sql    # Seed poligon prioritas Tinggi bagian 1/2 (163 KB)
+│   ├── 03b2_prioritas_kelas3_part2.sql    # Gabung poligon prioritas Tinggi bagian 2/2 (137 KB)
+│   ├── 03c1_prioritas_kelas2_sungai_part1.sql # Seed poligon Sedang + 400 sungai (183 KB)
+│   ├── 03c2_sungai_part2.sql              # Seed 651 segmen sungai OSM sisanya (163 KB)
+│   └── init_database.sql                  # Skema 7 tabel SQLite lokal + seed lengkap data nyata
 ├── 01_Data_Curah_Hujan/                   # Output SPI (CSV), parameter Gamma (JSON)
 ├── 02_Data_Administrasi/                  # administrasi_lampung.gpkg (15 kab, EPSG:32748)
 ├── 03_Data_Sungai/                        # sungai_osm, sungai_turunan_dem, sungai_lampung.gpkg
@@ -129,10 +132,12 @@ http://localhost:3000
 
 ### Langkah A — Siapkan Database Cloud PostGIS di Supabase (3 Menit)
 1. Buat akun gratis di [https://supabase.com](https://supabase.com) → **New Project** (pilih Region: **Southeast Asia / Singapore**).
-2. Buka menu **SQL Editor** → **New query**, lalu jalankan **3 file SQL secara berurutan**:
+2. Buka menu **SQL Editor** → **New query**, lalu jalankan file SQL berikut **secara berurutan** (semua <225 KB agar lancar di browser SQL Editor Supabase):
    1. `database/01_supabase_schema_postgis.sql` *(aktif PostGIS, 7 tabel, GIST index, trigger, & 6 fungsi RPC `ST_Contains` / `ST_DWithin`)*
    2. `database/02_supabase_seed_core.sql` *(15 kabupaten, 21 embung, 6 bendung, 540 Gamma, 165 SPI Jan–Nov 2026)*
-   3. `database/03_supabase_seed_prioritas_sungai.sql` *(3 poligon prioritas & 1.051 segmen sungai OSM)*
+   3. `database/03a_prioritas_kelas4.sql` *(poligon Sangat tinggi)*
+   4. `database/03b1_prioritas_kelas3_part1.sql` → `database/03b2_prioritas_kelas3_part2.sql` *(poligon Tinggi)*
+   5. `database/03c1_prioritas_kelas2_sungai_part1.sql` → `database/03c2_sungai_part2.sql` *(poligon Sedang & 1.051 segmen sungai OSM)*
 3. Buka **Project Settings → API** (atau **Data API**), catat:
    - **`Project URL`** (contoh: `https://xxxx.supabase.co`)
    - **`anon public` key** (atau **`service_role`** key)
