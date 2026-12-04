@@ -3,11 +3,11 @@
  * Proyek Akhir SIG Kelompok IK-05 — WebGIS Prioritas Pembangunan Embung Provinsi Lampung
  *
  * Arsitektur:
- *  - View       : 07_WebGIS/ (HTML, CSS, Leaflet.js + Frontend MVC)
- *  - Router     : src/routes/apiRouter.js
- *  - Controller : src/controllers/*
- *  - Model      : src/models/*
- *  - Config     : src/config/*
+ *  - View       : public/ (HTML, CSS, Leaflet.js + Frontend MVC)
+ *  - Router     : backend/routes/apiRouter.js
+ *  - Controller : backend/controllers/*
+ *  - Model      : backend/models/*
+ *  - Config     : backend/config/*
  */
 
 'use strict';
@@ -16,11 +16,12 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-const { loadLocalEnv, getSupabaseConfig } = require('./src/config/env.js');
-const { getSqliteDb, getDbPath } = require('./src/config/sqliteClient.js');
-const { handleApiRequest } = require('./src/routes/apiRouter.js');
+const { loadLocalEnv, getSupabaseConfig } = require('./config/env.js');
+const { getSqliteDb, getDbPath } = require('./config/sqliteClient.js');
+const { handleApiRequest } = require('./routes/apiRouter.js');
 
-loadLocalEnv(__dirname);
+const ROOT_DIR = path.resolve(__dirname, '..');
+loadLocalEnv(ROOT_DIR);
 const SUPABASE_CFG = getSupabaseConfig();
 
 if (!SUPABASE_CFG.enabled) {
@@ -29,7 +30,7 @@ if (!SUPABASE_CFG.enabled) {
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = process.env.HOST || '0.0.0.0';
-const WEBGIS_DIR = path.join(__dirname, '07_WebGIS');
+const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -54,8 +55,8 @@ const server = http.createServer(async (req, res) => {
   }
 
   const relPath = urlObj.pathname === '/' ? 'index.html' : decodeURIComponent(urlObj.pathname).replace(/^\/+/, '');
-  const fullPath = path.resolve(WEBGIS_DIR, relPath);
-  if (!fullPath.startsWith(WEBGIS_DIR)) {
+  const fullPath = path.resolve(PUBLIC_DIR, relPath);
+  if (!fullPath.startsWith(PUBLIC_DIR)) {
     res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('403 Forbidden');
     return;
@@ -79,7 +80,7 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, HOST, () => {
   console.log('======================================================================');
   console.log('WebGIS Prioritas Pembangunan Embung Provinsi Lampung (Kelompok IK-05)');
-  console.log('Arsitektur     : MVC (src/config, src/models, src/controllers, src/routes)');
+  console.log('Arsitektur     : MVC (backend/config, models, controllers, routes)');
   console.log(`URL Aplikasi   : http://localhost:${PORT}`);
   console.log(`Mode Database  : ${SUPABASE_CFG.enabled ? `Supabase PostGIS Cloud (${SUPABASE_CFG.url})` : `SQLite Lokal (${getDbPath()})`}`);
   console.log(`API Health     : http://localhost:${PORT}/api/health`);

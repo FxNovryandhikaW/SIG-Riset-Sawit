@@ -5,9 +5,9 @@
 
 'use strict';
 
-const { isSupabaseMode } = require('../src/config/env.js');
-const { sendJson } = require('../src/config/http.js');
-const { handleApiRequest } = require('../src/routes/apiRouter.js');
+const { isSupabaseMode } = require('../backend/config/env.js');
+const { sendJson } = require('../backend/config/http.js');
+const { handleApiRequest } = require('../backend/routes/apiRouter.js');
 
 module.exports = async function handler(req, res) {
   try {

@@ -6,7 +6,7 @@
 
 'use strict';
 
-const SpiMath = require('../../07_WebGIS/js/spi-math.js');
+const SpiMath = require('../../public/js/utils/spi-math.js');
 const { isSupabaseMode } = require('../config/env.js');
 const { sendJson, readJsonBody } = require('../config/http.js');
 const EmbungModel = require('../models/embungModel.js');

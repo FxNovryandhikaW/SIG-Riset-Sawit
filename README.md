@@ -59,7 +59,8 @@ Proyek Akhir Mata Kuliah **Sistem Informasi Geografis (SIG)** — Program Studi 
 PROYEK_EMBUNG/
 ├── api/
 │   └── index.js                           # Entry point Vercel Serverless API -> Router MVC
-├── src/                                   # === BACKEND MVC (Vercel & Lokal) ===
+├── backend/                               # === BACKEND MVC (Vercel & Lokal) ===
+│   ├── server.js                          # Server lokal dual-mode (Static public/ + Router MVC)
 │   ├── config/
 │   │   ├── env.js                         # Deteksi mode Supabase PostGIS Cloud vs SQLite Lokal
 │   │   ├── http.js                        # Helper JSON, CORS & parser body HTTP
@@ -78,8 +79,16 @@ PROYEK_EMBUNG/
 │   │   └── spatialController.js           # Controller /api/spatial/*
 │   └── routes/
 │       └── apiRouter.js                   # Router terpusat memetakan /api/* -> Controller
-├── vercel.json                            # Konfigurasi routing Vercel (outputDirectory 07_WebGIS)
-├── server.js                              # Server lokal dual-mode (Static View + Router MVC)
+├── public/                                # === FRONTEND STATIC & MVC (Leaflet.js) ===
+│   ├── index.html                         # Template View utama
+│   ├── css/style.css                      # Styling View
+│   ├── data/                              # Fallback data statis GeoJSON, JSON & contoh CSV
+│   └── js/
+│       ├── utils/spi-math.js              # Modul domain matematika SPI Gamma campuran
+│       ├── model/webgisModel.js           # Frontend Model (State, Data Store & REST Client)
+│       ├── view/mapView.js                # Frontend View (Simbolisasi, Jenks, Toast & Badge)
+│       └── controller/appController.js    # Frontend Controller (Event Peta, CRUD & Kueri Spasial)
+├── vercel.json                            # Konfigurasi routing Vercel (outputDirectory public)
 ├── package.json                           # Konfigurasi Node.js 22 (0 npm dependencies)
 ├── README.md                              # Dokumentasi proyek, arsitektur MVC, hosting & tugas
 ├── Laporan_Proyek_Akhir_SIG_IK05.md       # Laporan proyek akhir lengkap + naskah demo 5 menit
@@ -97,15 +106,7 @@ PROYEK_EMBUNG/
 ├── 03_Data_Sungai/                        # sungai_osm, sungai_turunan_dem, sungai_lampung.gpkg
 ├── 04_Data_DEM/                           # dem_lampung_500m_utm48s.tif & flow_accum
 ├── 05_Hasil_Analisis/                     # Proyek QGIS (.qgz), raster skor, WO, sensitivitas, 21 titik
-├── 06_Peta_Final/                         # Peta P1, P2, Peta Final & 6 Peta Tematik (PDF 300 DPI)
-└── 07_WebGIS/                             # === VIEW & FRONTEND MVC (Leaflet.js) ===
-    ├── index.html                         # Template View utama
-    ├── css/style.css                      # Styling View
-    └── js/
-        ├── spi-math.js                    # Modul domain matematika SPI Gamma campuran
-        ├── model/webgisModel.js           # Frontend Model (State, Data Store & REST Client)
-        ├── view/mapView.js                # Frontend View (Simbolisasi, Jenks, Toast & Badge)
-        └── controller/appController.js    # Frontend Controller (Event Peta, CRUD & Kueri Spasial)
+└── 06_Peta_Final/                         # Peta P1, P2, Peta Final & 6 Peta Tematik (PDF 300 DPI)
 ```
 
 ---
@@ -121,7 +122,7 @@ git clone <url-repo-github-ik05>
 cd PROYEK_EMBUNG
 npm start
 ```
-Saat pertama kali dijalankan, `server.js` otomatis membangun `database/embung_lampung.db` dari `database/init_database.sql`. Buka browser ke:
+Saat pertama kali dijalankan, `backend/server.js` otomatis membangun `database/embung_lampung.db` dari `database/init_database.sql`. Buka browser ke:
 ```text
 http://localhost:3000
 ```
@@ -150,7 +151,7 @@ http://localhost:3000
    - `SUPABASE_URL` = *Project URL Supabase Anda*
    - `SUPABASE_KEY` = *anon key / service_role key Supabase Anda*
 4. Klik **Deploy** → tunggu ~20 detik! WebGIS langsung aktif online dengan lencana **`● PostGIS Cloud`** di kanan atas.
-5. *(Opsional uji Supabase dari laptop sebelum deploy)*: Salin `.env.example` menjadi `.env`, isi `SUPABASE_URL` & `SUPABASE_KEY`, lalu jalankan `node server.js` — server lokal pun otomatis tersambung ke Supabase PostGIS!
+5. *(Opsional uji Supabase dari laptop sebelum deploy)*: Salin `.env.example` menjadi `.env`, isi `SUPABASE_URL` & `SUPABASE_KEY`, lalu jalankan `node backend/server.js` — server lokal pun otomatis tersambung ke Supabase PostGIS!
 
 ---
 
@@ -168,5 +169,5 @@ http://localhost:3000
    - Menjelaskan audit dataset HDX 1981–2026, perhitungan SPI Gamma campuran, validasi 45 tahun (`mean=0,00093`, `SD=1,00019`), serta struktur 7 tabel PostGIS Supabase & fungsi RPC spasial (`ST_Contains`, `ST_DWithin`).
 2. **Muhamad Arif — Pengolahan QGIS, Weighted Overlay, Sensitivitas & 21 Titik (`05_Hasil_Analisis/`, `06_Peta_Final/`):**
    - Menjelaskan perbandingan sungai OSM vs turunan DEM, penyelarasan grid 500 m, *Weighted Overlay* (`40/30/20/10`), hasil uji sensitivitas, seleksi 21 titik embung & 6 bendung eksisting, serta proyek QGIS `.qgz` & peta PDF 300 DPI.
-3. **Fx Novryandhika W. — Backend Serverless API, Kueri Spasial & Frontend WebGIS (`api/`, `server.js`, `07_WebGIS/`):**
+3. **Fx Novryandhika W. — Backend Serverless API, Kueri Spasial & Frontend WebGIS (`api/`, `backend/`, `public/`):**
    - Menjelaskan arsitektur Vercel Serverless API + Supabase PostGIS (`GET/POST/PUT/DELETE`), kueri spasial Buffer & Point-in-Polygon, rumus SPI di `spi-math.js`, serta demo langsung 5 Peta Wajib (P1–P5), CRUD embung & simulasi CSV.

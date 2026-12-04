@@ -9,7 +9,7 @@
 database/
 *.py
 *.md
-server.js
+backend/server.js
 .env
 .env.local
 .env.example

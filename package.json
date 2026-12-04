@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "description": "WebGIS Pemetaan Lokasi Prioritas Pembangunan Embung Berdasarkan Indeks Kekeringan CHIRPS dan Jaringan Sungai di Provinsi Lampung (Kelompok IK-05, S1 Ilmu Komputer)",
   "scripts": {
-    "start": "node server.js"
+    "start": "node backend/server.js"
   },
   "engines": {
     "node": "22.x"
