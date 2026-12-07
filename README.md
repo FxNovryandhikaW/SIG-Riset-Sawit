@@ -167,12 +167,3 @@ http://localhost:3000
 - *(Tambahkan tangkapan layar WebGIS online: halaman utama, CRUD tambah titik embung, dan hasil analisis buffer ke folder `docs/screenshots/` setelah deploy publik.)*
 
 ---
-
-## 7. Pembagian Penjelasan Kode (Presentasi Kelompok IK-05)
-
-1. **Palwa Abiyyu Jaya — Data Curah Hujan, Validasi SPI Gamma & Database PostGIS (`01_Data_Curah_Hujan/`, `database/01..03_supabase_*.sql`):**
-   - Menjelaskan audit dataset HDX 1981–2026, perhitungan SPI Gamma campuran, validasi 45 tahun (`mean=0,00093`, `SD=1,00019`), serta struktur 7 tabel PostGIS Supabase & fungsi RPC spasial (`ST_Contains`, `ST_DWithin`).
-2. **Muhamad Arif — Pengolahan QGIS, Weighted Overlay, Sensitivitas & 21 Titik (`05_Hasil_Analisis/`, `06_Peta_Final/`):**
-   - Menjelaskan perbandingan sungai OSM vs turunan DEM, penyelarasan grid 500 m, *Weighted Overlay* (`40/30/20/10`), hasil uji sensitivitas, seleksi 21 titik embung & 6 bendung eksisting, serta proyek QGIS `.qgz` & peta PDF 300 DPI.
-3. **Fx Novryandhika W. — Backend Serverless API, Kueri Spasial & Frontend WebGIS (`api/`, `backend/`, `public/`):**
-   - Menjelaskan arsitektur Vercel Serverless API + Supabase PostGIS (`GET/POST/PUT/DELETE`), kueri spasial Buffer & Point-in-Polygon, rumus SPI di `spi-math.js`, serta demo langsung 5 Peta Wajib (P1–P5), CRUD embung & simulasi CSV.
