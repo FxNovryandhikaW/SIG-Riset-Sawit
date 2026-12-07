@@ -134,7 +134,7 @@
     });
 
     if (document.getElementById('chkBendung').checked) LAYERS.bendung.addTo(map);
-    document.getElementById('lblBendungLayer').textContent = `${DATA.bendung.features.length} Bendung Eksisting`;
+    document.getElementById('lblBendungLayer').textContent = 'Bendung Eksisting';
   }
 
   function rebuildEmbungLayer() {
@@ -199,7 +199,7 @@
     if (document.getElementById('chkPoints').checked) LAYERS.titik.addTo(map);
     const totalPts = DATA.titik.features.length;
     document.getElementById('kpiEmbungCount').textContent = `${totalPts} Titik`;
-    document.getElementById('lblPointsLayer').textContent = `Titik Embung (${totalPts})`;
+    document.getElementById('lblPointsLayer').textContent = 'Titik Embung';
   }
 
   function buildLayers() {
