@@ -87,7 +87,12 @@ PROYEK_EMBUNG/
 │       ├── utils/spi-math.js              # Modul domain matematika SPI Gamma campuran
 │       ├── model/webgisModel.js           # Frontend Model (State, Data Store & REST Client)
 │       ├── view/mapView.js                # Frontend View (Simbolisasi, Jenks, Toast & Badge)
-│       └── controller/appController.js    # Frontend Controller (Event Peta, CRUD & Kueri Spasial)
+│       └── controller/
+│           ├── mapController.js           # Controller Peta Leaflet, Layer P1–P5 & Simbologi
+│           ├── dashboardController.js     # Controller KPI, Time Dock, Chart.js, Tabel & Ekspor
+│           ├── spatialController.js       # Controller Kueri Spasial (Buffer & Filter PIP)
+│           ├── crudController.js          # Controller CRUD Titik Embung & Simulasi CSV
+│           └── appController.js           # Orchestrator utama & inisialisasi aplikasi
 ├── vercel.json                            # Konfigurasi routing Vercel (outputDirectory public)
 ├── package.json                           # Konfigurasi Node.js 22 (0 npm dependencies)
 ├── README.md                              # Dokumentasi proyek, arsitektur MVC, hosting & tugas
